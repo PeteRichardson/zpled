@@ -14,6 +14,13 @@ struct ZPLDocumentTests {
         #expect(document.data == Data("^XA^FDCafé^FS^XZ".utf8))
     }
 
+    /// A new label starts as the bundled two-line template, so the two
+    /// cannot become different.
+    @Test func newDocumentHasTheTwoLineTemplateText() throws {
+        let template = try #require(TemplateStore.shared.templates.first { $0.id == "2_two_lines" })
+        #expect(ZPLDocument().text == template.contents)
+    }
+
     @Test func rejectsDataThatIsNotUTF8() {
         #expect(throws: CocoaError.self) {
             try ZPLDocument(data: Data([0xFF, 0xFE, 0xFD]))

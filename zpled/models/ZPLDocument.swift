@@ -16,20 +16,9 @@ extension UTType {
 nonisolated struct ZPLDocument: FileDocument {
     static let readableContentTypes: [UTType] = [.zpl]
 
-    /// The text of a new, blank label.
-    static let defaultText = """
-^XA
-
-^FO20,40
-^A0N,80,80
-^FDZPL Editor^FS
-
-^FO20,120
-^A0N,80,80
-^FDTest!^FS
-
-^XZ
-"""
+    /// The text of a new, blank label: the bundled two-line template.
+    /// An empty label if the app bundle does not have that file.
+    static let defaultText = TemplateStore.contents(named: "2_two_lines") ?? "^XA\n^XZ"
 
     var text: String
 

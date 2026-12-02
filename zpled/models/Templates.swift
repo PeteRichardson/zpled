@@ -6,9 +6,10 @@
 //
 
 import Foundation
+import os
 
 struct ZPLTemplate: Identifiable, Hashable {
-    let id = UUID()
+    let id: String           // file name without extension; unique in the bundle
     let order: Int?          // parsed order prefix, if present
     let displayName: String  // clean name (without prefix)
     let contents: String
@@ -21,33 +22,56 @@ final class TemplateStore {
     static let shared = TemplateStore()
     let templates: [ZPLTemplate]
 
+    nonisolated private static let log = Logger(subsystem: "com.peterichardson.zpled",
+                                                category: "templates")
+    nonisolated private static let folder = "Templates"
+    nonisolated private static let fileExtension = "zpl"
+
     private init() {
-        var found: [ZPLTemplate] = []
+        let urls = Bundle.main.urls(forResourcesWithExtension: Self.fileExtension,
+                                    subdirectory: Self.folder) ?? []
+        templates = Self.sorted(urls.compactMap { url in
+            let base = url.deletingPathExtension().lastPathComponent
+            guard let text = Self.contents(of: url) else { return nil }
+            let (order, name) = Self.parseName(base)
+            return ZPLTemplate(id: base, order: order, displayName: name, contents: text)
+        })
+    }
 
-        if let urls = Bundle.main.urls(forResourcesWithExtension: "zpl",
-                                       subdirectory: "Templates") {
-            for url in urls {
-                if let data = try? Data(contentsOf: url),
-                   let text = String(data: data, encoding: .utf8) {
-
-                    let base = url.deletingPathExtension().lastPathComponent
-                    let (order, name) = Self.parseName(base)
-                    found.append(ZPLTemplate(order: order, displayName: name, contents: text))
-                }
-            }
+    /// The text of the bundled template with this file name (no extension).
+    /// Nil, with a log entry, if the bundle does not have it or it is not UTF-8.
+    nonisolated static func contents(named name: String) -> String? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: fileExtension,
+                                        subdirectory: folder) else {
+            log.error("No bundled template \(name, privacy: .public)")
+            return nil
         }
+        return contents(of: url)
+    }
 
-        // Sort: first by order if present, then alphabetically
-        templates = found.sorted {
+    nonisolated private static func contents(of url: URL) -> String? {
+        do {
+            return try String(contentsOf: url, encoding: .utf8)
+        } catch {
+            log.error("Skipped template \(url.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
+    }
+
+    /// Numbered templates first, by number; then the others. Templates with
+    /// the same number, or with no number, sort by name, then by file name.
+    static func sorted(_ templates: [ZPLTemplate]) -> [ZPLTemplate] {
+        templates.sorted {
             switch ($0.order, $1.order) {
-            case let (l?, r?):
+            case let (l?, r?) where l != r:
                 return l < r
             case (.some, nil):
                 return true
             case (nil, .some):
                 return false
             default:
-                return $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending
+                let byName = $0.displayName.localizedCaseInsensitiveCompare($1.displayName)
+                return byName == .orderedSame ? $0.id < $1.id : byName == .orderedAscending
             }
         }
     }
