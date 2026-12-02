@@ -4,6 +4,7 @@
 //
 //  Created by Peter Richardson on 8/19/25.
 //
+import Foundation
 import Network
 
 func sendZPL(_ zpl: String, to host: String = "192.168.0.133", port: UInt16 = 9100) {

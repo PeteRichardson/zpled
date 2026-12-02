@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Observation
 
 struct ZPLTemplate: Identifiable, Hashable {
     let id = UUID()
@@ -14,10 +15,10 @@ struct ZPLTemplate: Identifiable, Hashable {
     let contents: String
 }
 
-@MainActor
-final class TemplateStore: ObservableObject {
+@Observable
+final class TemplateStore {
     
-    public static let defaultZPL : String = """
+    static let defaultZPL: String = """
 ^XA
 
 ^FO20,40
@@ -32,7 +33,7 @@ final class TemplateStore: ObservableObject {
 """
     
     static let shared = TemplateStore()
-    @Published private(set) var templates: [ZPLTemplate] = []
+    private(set) var templates: [ZPLTemplate] = []
 
     private init() { reload() }
 

@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-@MainActor @Observable final class ZPLLabel: Identifiable {
+@Observable final class ZPLLabel: Identifiable {
     /// Renders ZPL to PNG data. Injected so that tests do not use the network.
     typealias Fetch = @Sendable (String) async throws -> Data
 

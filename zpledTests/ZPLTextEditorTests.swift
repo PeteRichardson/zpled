@@ -5,7 +5,6 @@ import AppKit
 
 /// Puts a view in a window and returns the NSTextView inside it.
 /// The window is returned for tests that must ask it for layout.
-@MainActor
 private func hostedTextView<V: View>(_ view: V) async throws -> (NSWindow, NSTextView) {
     let host = NSHostingView(rootView: view)
     let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 200),
@@ -30,7 +29,6 @@ private struct EditorHost: View {
     }
 }
 
-@MainActor
 struct ZPLTextEditorTests {
     @Test func editorDoesNotSubstituteTextEvenWhenSystemSettingsAreOn() async throws {
         let defaults = UserDefaults.standard
