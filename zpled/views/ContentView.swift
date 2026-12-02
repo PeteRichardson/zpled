@@ -6,20 +6,6 @@
 //
 
 import SwiftUI
-import AppKit
-
-private var editorFont: Font {
-    // Try your named font first
-    let name = "MonaspaceNeon-Regular"
-    let size = 14.0
-    if NSFont(name:name, size: size) != nil {
-        return .custom(name, size: size)
-    } else {
-        return .system(.body, design: .serif)
-    }
-}
-
-
 
 struct ContentView: View {
     @State private var label: ZPLLabel
@@ -39,8 +25,7 @@ struct ContentView: View {
     var body: some View {
         VStack {
             HStack(alignment: .top, spacing: 12) {
-                TextEditor(text: $label.text)
-                    .environment(\.font, editorFont)
+                ZPLTextEditor(text: $label.text)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment:.topLeading)
                 LabelPreviewView(label: label, autoRefreshEnabled: $autoRefreshEnabled)
                 .frame(minWidth: 300, maxWidth: .infinity, alignment: .trailing)
