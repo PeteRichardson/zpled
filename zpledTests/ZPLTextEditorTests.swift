@@ -56,7 +56,7 @@ struct ZPLTextEditorTests {
     }
 
     @Test func typingUpdatesTheLabelText() async throws {
-        let label = ZPLLabel(text: "^XA", fetch: { _ in Data() })
+        let label = ZPLLabel(text: "^XA", fetch: { _, _, _ in LabelaryPage(data: Data(), labelCount: 1) })
         let (_, textView) = try await hostedTextView(ZPLTextEditor(text: Bindable(label).text))
 
         textView.setSelectedRange(NSRange(location: 3, length: 0))
@@ -66,7 +66,7 @@ struct ZPLTextEditorTests {
     }
 
     @Test func newLabelTextShowsInTheEditor() async throws {
-        let label = ZPLLabel(text: "^XA", fetch: { _ in Data() })
+        let label = ZPLLabel(text: "^XA", fetch: { _, _, _ in LabelaryPage(data: Data(), labelCount: 1) })
         let (window, textView) = try await hostedTextView(EditorHost(label: label))
 
         let expected = "^XA^FDHello^FS^XZ"

@@ -45,7 +45,7 @@ struct LabelPreviewView: View {
                         .interpolation(.none)   // keeps thermal-label “crisp”
                         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                         .scaledToFit()
-                        .frame(maxWidth: 406, maxHeight: 203)
+                        .frame(maxWidth: label.spec.pixelSize.width, maxHeight: label.spec.pixelSize.height)
                         .shadow(radius: 8)
                         .overlay {
                             // Keep the old preview while the new one loads, so it does not flicker.
@@ -69,7 +69,33 @@ struct LabelPreviewView: View {
                 }
             }
             .padding()
+            if label.labelCount > 1 {
+                LabelPager(label: label)
+            }
         }
+    }
+}
+
+/// "‹ Label 2 of 3 ›" for ZPL that makes more than one label.
+private struct LabelPager: View {
+    var label: ZPLLabel
+
+    var body: some View {
+        HStack {
+            step("Previous label", systemImage: "chevron.left", by: -1)
+            Text("Label \(label.labelIndex + 1) of \(label.labelCount)")
+                .monospacedDigit()
+            step("Next label", systemImage: "chevron.right", by: 1)
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.borderless)
+        .padding(.bottom)
+    }
+
+    private func step(_ title: String, systemImage: String, by offset: Int) -> some View {
+        let target = label.labelIndex + offset
+        return Button(title, systemImage: systemImage) { label.showLabel(at: target) }
+            .disabled(!(0..<label.labelCount).contains(target))
     }
 }
 
