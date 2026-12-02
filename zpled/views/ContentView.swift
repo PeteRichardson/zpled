@@ -22,7 +22,6 @@ private var editorFont: Font {
 
 
 struct ContentView: View {
-    //@State private var text: String
     @State private var label: ZPLLabel
     
 
@@ -34,8 +33,8 @@ struct ContentView: View {
     
     private static let defaultDebounceDelay = Duration.milliseconds(800)
     
-    @State private var autoRefreshTask: Task<Void, Never>? = nil
     @State private var autoRefreshEnabled = true
+    @State private var hasRefreshedOnce = false
     
     var body: some View {
         VStack {
@@ -56,46 +55,17 @@ struct ContentView: View {
             }
         }
         .padding()
-        // Debounce only while auto-refresher is enabled
-        .onChange(of: label.text) {
-            if autoRefreshEnabled {
-                scheduleAutoRefresh(delay: ContentView.defaultDebounceDelay)
+        // A new id cancels the running task, so each edit restarts the debounce.
+        // The first refresh is immediate; later ones wait for a pause in typing.
+        .task(id: autoRefreshEnabled ? label.text : nil) {
+            guard autoRefreshEnabled else { return }
+            if hasRefreshedOnce {
+                do { try await Task.sleep(for: ContentView.defaultDebounceDelay) } catch { return }
             }
-        }
-        // React to toggling
-        .onChange(of: autoRefreshEnabled) { oldValue, newValue in
-            if newValue {
-                scheduleAutoRefresh(delay: ContentView.defaultDebounceDelay)
-            } else {
-                autoRefreshTask?.cancel()
-            }
-        }
-        // Refresh once on appear if enabled
-        .task {
-            if autoRefreshEnabled {
-                label.refreshLabel()
-            }
+            hasRefreshedOnce = true
+            label.refreshLabel()
         }
     }
-    
-    private func scheduleAutoRefresh(delay: Duration = defaultDebounceDelay) {
-        // Cancel any in-flight debounce task
-        autoRefreshTask?.cancel()
-        autoRefreshTask = Task { [label] in
-            // Debounce window; if cancelled, exit without refreshing
-            do {
-                try await Task.sleep(for: delay)
-            } catch {
-                return // cancelled during sleep
-            }
-            guard !Task.isCancelled else { return }
-            await MainActor.run {
-                label.refreshLabel()
-            }
-        }
-    }
-    
-    
 }
 
 #Preview {

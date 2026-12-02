@@ -7,13 +7,11 @@
 
 import SwiftUI
 
-public struct LabelPreviewView: View {
-    @Bindable var label : ZPLLabel
-    @State public var isLoading = false
-    @Binding var autoRefreshEnabled : Bool
-    
-    
-    public var body: some View {
+struct LabelPreviewView: View {
+    var label: ZPLLabel
+    @Binding var autoRefreshEnabled: Bool
+
+    var body: some View {
         VStack {
             HStack(spacing: 8) {
                 Button {
@@ -40,9 +38,8 @@ public struct LabelPreviewView: View {
                 .fixedSize()
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
-            //.border(Color.gray.opacity(0.2), width: 1)
             Group {
-                if let labelPreview  = label.previewImage {
+                if let labelPreview = label.previewImage {
                     Image(nsImage: labelPreview)
                         .resizable()
                         .interpolation(.none)   // keeps thermal-label “crisp”
@@ -50,22 +47,31 @@ public struct LabelPreviewView: View {
                         .scaledToFit()
                         .frame(maxWidth: 406, maxHeight: 203)
                         .shadow(radius: 8)
-                    
-                } else if !isLoading {
-                    ContentUnavailableView("No preview yet",
-                                           systemImage: "photo.on.rectangle.angled",
-                                           description: Text("Tap Refresh to generate a preview of your label"))
+                        .overlay {
+                            // Keep the old preview while the new one loads, so it does not flicker.
+                            if label.isLoading { ProgressView() }
+                        }
+                } else {
+                    Group {
+                        if label.isLoading {
+                            ProgressView()
+                        } else if let errorMessage = label.errorMessage {
+                            ContentUnavailableView("Preview failed",
+                                                   systemImage: "exclamationmark.triangle",
+                                                   description: Text(errorMessage))
+                        } else {
+                            ContentUnavailableView("No preview yet",
+                                                   systemImage: "photo.on.rectangle.angled",
+                                                   description: Text("Click Refresh to generate a preview of your label"))
+                        }
+                    }
                     .frame(height: 200)
                 }
             }
             .padding()
         }
     }
-    
-    
 }
-
-
 
 #Preview {
     let label = ZPLLabel(text: TemplateStore.defaultZPL)

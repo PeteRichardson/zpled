@@ -6,8 +6,19 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		C1A7E5062E54D54700DF7BDE /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C16A84982E54D54700DF7BDE /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C16A849F2E54D54700DF7BDE;
+			remoteInfo = zpled;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		C16A84A02E54D54700DF7BDE /* zpled.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = zpled.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C1A7E5012E54D54700DF7BDE /* zpledTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = zpledTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -19,10 +30,22 @@
 			path = zpled;
 			sourceTree = "<group>";
 		};
+		C1A7E5022E54D54700DF7BDE /* zpledTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = zpledTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		C16A849D2E54D54700DF7BDE /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C1A7E5032E54D54700DF7BDE /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -36,6 +59,7 @@
 			isa = PBXGroup;
 			children = (
 				C16A84A22E54D54700DF7BDE /* zpled */,
+				C1A7E5022E54D54700DF7BDE /* zpledTests */,
 				C16A84A12E54D54700DF7BDE /* Products */,
 			);
 			sourceTree = "<group>";
@@ -44,6 +68,7 @@
 			isa = PBXGroup;
 			children = (
 				C16A84A02E54D54700DF7BDE /* zpled.app */,
+				C1A7E5012E54D54700DF7BDE /* zpledTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -73,6 +98,29 @@
 			productReference = C16A84A02E54D54700DF7BDE /* zpled.app */;
 			productType = "com.apple.product-type.application";
 		};
+		C1A7E5082E54D54700DF7BDE /* zpledTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C1A7E50B2E54D54700DF7BDE /* Build configuration list for PBXNativeTarget "zpledTests" */;
+			buildPhases = (
+				C1A7E5042E54D54700DF7BDE /* Sources */,
+				C1A7E5032E54D54700DF7BDE /* Frameworks */,
+				C1A7E5052E54D54700DF7BDE /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C1A7E5072E54D54700DF7BDE /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				C1A7E5022E54D54700DF7BDE /* zpledTests */,
+			);
+			name = zpledTests;
+			packageProductDependencies = (
+			);
+			productName = zpledTests;
+			productReference = C1A7E5012E54D54700DF7BDE /* zpledTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -85,6 +133,10 @@
 				TargetAttributes = {
 					C16A849F2E54D54700DF7BDE = {
 						CreatedOnToolsVersion = 16.4;
+					};
+					C1A7E5082E54D54700DF7BDE = {
+						CreatedOnToolsVersion = 16.4;
+						TestTargetID = C16A849F2E54D54700DF7BDE;
 					};
 				};
 			};
@@ -103,12 +155,20 @@
 			projectRoot = "";
 			targets = (
 				C16A849F2E54D54700DF7BDE /* zpled */,
+				C1A7E5082E54D54700DF7BDE /* zpledTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		C16A849E2E54D54700DF7BDE /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C1A7E5052E54D54700DF7BDE /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -125,7 +185,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C1A7E5042E54D54700DF7BDE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		C1A7E5072E54D54700DF7BDE /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C16A849F2E54D54700DF7BDE /* zpled */;
+			targetProxy = C1A7E5062E54D54700DF7BDE /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		C16A84AA2E54D54700DF7BDE /* Debug */ = {
@@ -271,6 +346,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 5.0;
 			};
 			name = Debug;
@@ -298,7 +374,46 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		C1A7E5092E54D54700DF7BDE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = RFDDK5QUG8;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.peterichardson.zpledTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/zpled.app/Contents/MacOS/zpled";
+			};
+			name = Debug;
+		};
+		C1A7E50A2E54D54700DF7BDE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = RFDDK5QUG8;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.peterichardson.zpledTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/zpled.app/Contents/MacOS/zpled";
 			};
 			name = Release;
 		};
@@ -319,6 +434,15 @@
 			buildConfigurations = (
 				C16A84AD2E54D54700DF7BDE /* Debug */,
 				C16A84AE2E54D54700DF7BDE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C1A7E50B2E54D54700DF7BDE /* Build configuration list for PBXNativeTarget "zpledTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C1A7E5092E54D54700DF7BDE /* Debug */,
+				C1A7E50A2E54D54700DF7BDE /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
