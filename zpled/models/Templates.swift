@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import Observation
 
 struct ZPLTemplate: Identifiable, Hashable {
     let id = UUID()
@@ -15,15 +14,14 @@ struct ZPLTemplate: Identifiable, Hashable {
     let contents: String
 }
 
-@Observable
+/// The templates in the app bundle. The bundle is read-only, so the store
+/// loads them one time, when the app starts.
 final class TemplateStore {
 
     static let shared = TemplateStore()
-    private(set) var templates: [ZPLTemplate] = []
+    let templates: [ZPLTemplate]
 
-    private init() { reload() }
-
-    func reload() {
+    private init() {
         var found: [ZPLTemplate] = []
 
         if let urls = Bundle.main.urls(forResourcesWithExtension: "zpl",
@@ -33,7 +31,7 @@ final class TemplateStore {
                    let text = String(data: data, encoding: .utf8) {
 
                     let base = url.deletingPathExtension().lastPathComponent
-                    let (order, name) = parseName(base)
+                    let (order, name) = Self.parseName(base)
                     found.append(ZPLTemplate(order: order, displayName: name, contents: text))
                 }
             }
@@ -54,7 +52,7 @@ final class TemplateStore {
         }
     }
 
-    private func parseName(_ filename: String) -> (Int?, String) {
+    private static func parseName(_ filename: String) -> (Int?, String) {
         // Match "number_restOfName"
         let parts = filename.split(separator: "_", maxSplits: 1, omittingEmptySubsequences: false)
         let rawName: String
