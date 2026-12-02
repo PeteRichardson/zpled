@@ -2,7 +2,10 @@
 
 A simple editor to view and print a label on a ZPL enabled printer.
 Previews available as you edit (via free labelary.com web service)
-Print button sends ZPL to printer at a currently hardcoded IP.
+Print button sends ZPL over raw TCP to the printer that you set in Settings
+(⌘,). The default is 192.168.0.133, port 9100. The app shows "Sent" when the
+printer has the label, and an alert with the printer address when the send
+fails or the printer does not answer in 5 seconds.
 
 ![screenshot](https://github.com/user-attachments/assets/b17af3ca-4d77-4f09-892f-f67c8608c39a)
 

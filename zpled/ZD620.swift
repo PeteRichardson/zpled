@@ -2,49 +2,135 @@
 //  ZD620.swift
 //  zpled
 //
-//  Created by Peter Richardson on 8/19/25.
+//  Sends ZPL to a Zebra printer over raw TCP (port 9100).
 //
 import Foundation
 import Network
+import Synchronization
 
-func sendZPL(_ zpl: String, to host: String = "192.168.0.133", port: UInt16 = 9100) {
-    Task {
-        do {
-            let conn = NWConnection(
-                host: NWEndpoint.Host(host),
-                port: NWEndpoint.Port(rawValue: port)!,
-                using: .tcp
-            )
+enum PrintError: LocalizedError, Equatable {
+    case noHost
+    case invalidPort(Int)
+    case timedOut(Duration)
+    /// A send to `printer` failed. `reason` is the text of the network error.
+    case notSent(to: Printer, reason: String)
 
-            try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
-                conn.stateUpdateHandler = { state in
-                    switch state {
-                    case .ready:
-                        conn.send(
-                            content: zpl.data(using: .utf8),
-                            completion: .contentProcessed { sendError in
-                                if let sendError = sendError {
-                                    conn.cancel()
-                                    cont.resume(throwing: sendError)
-                                } else {
-                                    conn.cancel()
-                                    cont.resume(returning: ())
-                                }
-                            }
-                        )
-                    case .failed(let error):
-                        conn.cancel()
-                        cont.resume(throwing: error)
-                    default:
-                        break
-                    }
-                }
-                conn.start(queue: .global())
-            }
-
-        } catch {
-            print("Error: \(error)")
+    var errorDescription: String? {
+        switch self {
+        case .noHost:
+            "Set the printer address in Settings."
+        case .invalidPort(let port):
+            "\(port) is not a TCP port. Use a port from 1 to 65535 in Settings."
+        case .timedOut(let timeout):
+            "The printer did not answer in \(timeout.formatted(.units(allowed: [.seconds])))."
+        case .notSent(let printer, let reason):
+            "\(reason)\n\nPrinter: \(printer.host):\(printer.port)"
         }
     }
+}
 
+/// The network address of a ZPL printer. The values come from Settings.
+nonisolated struct Printer: Equatable, Sendable {
+    static let defaultHost = "192.168.0.133"
+    static let defaultPort = 9100
+    /// The UserDefaults keys that the Settings window writes.
+    static let hostKey = "printerHost"
+    static let portKey = "printerPort"
+
+    let host: String
+    let port: UInt16
+
+    init(host: String, port: Int) throws {
+        let host = host.trimmingCharacters(in: .whitespaces)
+        guard !host.isEmpty else { throw PrintError.noHost }
+        guard let port = UInt16(exactly: port), port > 0 else { throw PrintError.invalidPort(port) }
+        self.host = host
+        self.port = port
+    }
+
+    /// The printer that is set in Settings, or the default printer.
+    static func fromSettings(_ defaults: UserDefaults = .standard) throws -> Printer {
+        try Printer(host: defaults.string(forKey: hostKey) ?? defaultHost,
+                    port: defaults.object(forKey: portKey) as? Int ?? defaultPort)
+    }
+}
+
+/// The queue for all print connections. A send is short, and there is one at a time.
+nonisolated private let printQueue = DispatchQueue(label: "com.peterichardson.zpled.print")
+
+/// Sends `zpl` and returns when the printer has the data.
+/// Throws `PrintError.notSent`, with the printer address, when the connection
+/// fails, waits for a network path, or does not finish in `timeout`.
+nonisolated func sendZPL(_ zpl: String, to printer: Printer,
+                         timeout: Duration = .seconds(5)) async throws {
+    do {
+        try await send(zpl, to: printer, timeout: timeout)
+    } catch is CancellationError {
+        throw CancellationError()
+    } catch {
+        throw PrintError.notSent(to: printer, reason: error.localizedDescription)
+    }
+}
+
+nonisolated private func send(_ zpl: String, to printer: Printer, timeout: Duration) async throws {
+    let conn = NWConnection(
+        host: NWEndpoint.Host(printer.host),
+        port: NWEndpoint.Port(integerLiteral: printer.port),
+        using: .tcp
+    )
+    try await withTaskCancellationHandler {
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            let completion = Completion(cont, connection: conn)
+            conn.stateUpdateHandler = { state in
+                switch state {
+                case .ready:
+                    conn.send(content: Data(zpl.utf8), completion: .contentProcessed { error in
+                        completion.finish(error.map { .failure($0) } ?? .success(()))
+                    })
+                case .waiting(let error), .failed(let error):
+                    // .waiting means no route to the printer yet (off, wrong
+                    // address, refused). It can stay there for ever.
+                    completion.finish(.failure(error))
+                case .cancelled:
+                    completion.finish(.failure(CancellationError()))
+                default:
+                    break
+                }
+            }
+            // Set before start, so that finish() can always cancel it.
+            completion.cancelOnFinish(Task {
+                try await Task.sleep(for: timeout)
+                completion.finish(.failure(PrintError.timedOut(timeout)))
+            })
+            conn.start(queue: printQueue)
+        }
+    } onCancel: {
+        conn.cancel()
+    }
+}
+
+/// Resumes the continuation one time only. Network.framework can report a
+/// failed state and a failed send for one connection, and a second resume of
+/// a checked continuation is a fatal error. It also stops the timeout timer.
+nonisolated private final class Completion: Sendable {
+    private let continuation: Mutex<CheckedContinuation<Void, Error>?>
+    private let timerTask = Mutex<Task<Void, Error>?>(nil)
+    private let connection: NWConnection
+
+    func cancelOnFinish(_ timer: Task<Void, Error>) {
+        timerTask.withLock { $0 = timer }
+    }
+
+    init(_ continuation: CheckedContinuation<Void, Error>, connection: NWConnection) {
+        self.continuation = Mutex(continuation)
+        self.connection = connection
+    }
+
+    func finish(_ result: Result<Void, Error>) {
+        guard let cont = continuation.withLock({ $0.take() }) else { return }
+        timerTask.withLock { $0.take() }?.cancel()
+        connection.stateUpdateHandler = nil
+        connection.cancel()
+        cont.resume(with: result)
+    }
 }
