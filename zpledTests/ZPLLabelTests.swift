@@ -20,13 +20,13 @@ private actor HeldFetches {
     private var waiters: [String: CheckedContinuation<Void, Never>] = [:]
     private(set) var requested: [String] = []
 
-    func fetch(_ zpl: String) async -> Data {
+    func fetch(_ zpl: String) async -> LabelaryPage {
         requested.append(zpl)
         await withCheckedContinuation {
             held[zpl] = $0
             waiters.removeValue(forKey: zpl)?.resume()
         }
-        return imageData(width: zpl.count)
+        return LabelaryPage(data: imageData(width: zpl.count), labelCount: 1)
     }
 
     /// Waits until the request for `zpl` starts, then lets it return.
@@ -40,7 +40,7 @@ private actor HeldFetches {
 
 struct ZPLLabelTests {
     @Test func failedFetchShowsErrorAndStopsLoading() async {
-        let label = ZPLLabel(text: "^XA^XZ", fetch: { _ in throw FetchFailed() })
+        let label = ZPLLabel(text: "^XA^XZ", fetch: { _, _, _ in throw FetchFailed() })
         await label.refreshLabel().value
         #expect(label.errorMessage != nil)
         #expect(label.isLoading == false)
@@ -49,7 +49,7 @@ struct ZPLLabelTests {
 
     @Test func requestUsesTextFromTimeOfCall() async {
         let held = HeldFetches()
-        let label = ZPLLabel(text: "before", fetch: { await held.fetch($0) })
+        let label = ZPLLabel(text: "before", fetch: { _, zpl, _ in await held.fetch(zpl) })
         let task = label.refreshLabel()
         label.text = "after"
         await held.finish("before")
@@ -59,7 +59,7 @@ struct ZPLLabelTests {
 
     @Test func previewStaysVisibleWhileRefreshRuns() async {
         let held = HeldFetches()
-        let label = ZPLLabel(text: "one", fetch: { await held.fetch($0) })
+        let label = ZPLLabel(text: "one", fetch: { _, zpl, _ in await held.fetch(zpl) })
         let first = label.refreshLabel()
         await held.finish("one")
         await first.value
@@ -78,7 +78,7 @@ struct ZPLLabelTests {
 
     @Test func newRefreshCancelsOldRequestAndIgnoresItsResult() async {
         let held = HeldFetches()
-        let label = ZPLLabel(text: "old", fetch: { await held.fetch($0) })
+        let label = ZPLLabel(text: "old", fetch: { _, zpl, _ in await held.fetch(zpl) })
         let first = label.refreshLabel()
 
         label.text = "newest"
