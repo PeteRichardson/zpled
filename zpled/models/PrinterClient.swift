@@ -1,5 +1,5 @@
 //
-//  ZD620.swift
+//  PrinterClient.swift
 //  zpled
 //
 //  Sends ZPL to a Zebra printer over raw TCP (port 9100).
