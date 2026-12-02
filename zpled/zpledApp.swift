@@ -9,9 +9,10 @@ import SwiftUI
 @main
 struct ZPLEdApp: App {
     var body: some Scene {
-        // Editor window that accepts an optional String value
-        WindowGroup("ZPL Editor", for: String.self) { $initialZPL in
-            ContentView(initialText: initialZPL)
+        // Each window edits one label file. File > New, Open, Save and the
+        // "Edited" state come from the document group.
+        DocumentGroup(newDocument: ZPLDocument()) { file in
+            ContentView(document: file.$document)
         }
         .defaultSize(width: 900, height: 600)
         .windowResizability(.contentSize)
@@ -25,7 +26,7 @@ struct ZPLEdApp: App {
 
 // Commands live outside of the Scene body for clarity
 struct TemplateCommands: Commands {
-    @Environment(\.openWindow) private var openWindow
+    @Environment(\.newDocument) private var newDocument
     private let templateStore = TemplateStore.shared
 
     var body: some Commands {
@@ -48,13 +49,8 @@ struct TemplateCommands: Commands {
         return KeyEquivalent(Character(String(index + 1)))
     }
 
-    @ViewBuilder
     private func templateButton(idx: Int, t: ZPLTemplate) -> some View {
-        if let key = shortcutForIndex(idx) {
-            Button(t.displayName) { openWindow(value: t.contents) }
-                .keyboardShortcut(key, modifiers: [.command])
-        } else {
-            Button(t.displayName) { openWindow(value: t.contents) }
-        }
+        Button(t.displayName) { newDocument(ZPLDocument(text: t.contents)) }
+            .keyboardShortcut(shortcutForIndex(idx).map { KeyboardShortcut($0, modifiers: .command) })
     }
 }

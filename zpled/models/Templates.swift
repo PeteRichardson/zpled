@@ -17,21 +17,7 @@ struct ZPLTemplate: Identifiable, Hashable {
 
 @Observable
 final class TemplateStore {
-    
-    static let defaultZPL: String = """
-^XA
 
-^FO20,40
-^A0N,80,80
-^FDZPL Editor^FS
-
-^FO20,120
-^A0N,80,80
-^FDTest!^FS
-
-^XZ
-"""
-    
     static let shared = TemplateStore()
     private(set) var templates: [ZPLTemplate] = []
 

@@ -39,6 +39,22 @@ targets:
       - path: zpled/Templates
         type: folder
         buildPhase: resources
+    # XcodeGen writes these keys to zpled/Info.plist (generated, not in git).
+    # Xcode merges them with the keys that GENERATE_INFOPLIST_FILE makes.
+    info:
+      path: zpled/Info.plist
+      properties:
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: ZPL Label
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Owner
+            LSItemContentTypes: [com.peterichardson.zpled.zpl]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.peterichardson.zpled.zpl
+            UTTypeDescription: ZPL Label
+            UTTypeConformsTo: [public.plain-text]
+            UTTypeTagSpecification:
+              public.filename-extension: [zpl]
     settings:
       base:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -50,7 +66,7 @@ targets:
         # Xcode makes the entitlements from them when it signs the app.
         ENABLE_APP_SANDBOX: YES
         ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
-        ENABLE_USER_SELECTED_FILES: readonly
+        ENABLE_USER_SELECTED_FILES: readwrite
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: zpled sends labels to a Zebra printer on your local network.
         SWIFT_EMIT_LOC_STRINGS: YES
 
