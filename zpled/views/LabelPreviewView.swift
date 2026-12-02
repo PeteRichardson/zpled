@@ -20,6 +20,8 @@ struct LabelPreviewView: View {
                     Image(systemName: "arrow.clockwise.circle.fill")
                 }
                 .buttonStyle(.borderless)
+                .keyboardShortcut("r", modifiers: .command)
+                .help("Refresh preview (⌘R)")
                 
                 // Options menu
                 Menu {

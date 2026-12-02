@@ -39,15 +39,11 @@ struct TemplateCommands: Commands {
                 ForEach(Array(templateStore.templates.enumerated()), id: \.1.id) { idx, t in
                     templateButton(idx: idx, t: t)
                 }
-
-                Divider()
-                Button("Reload Templates") { templateStore.reload() }
-                    .keyboardShortcut("R", modifiers: [.command])
             }
         }
     }
 
-    // ⌘⇧1 … ⌘⇧9 for first 9 items; others get no shortcut
+    // ⌘1 … ⌘9 for first 9 items; others get no shortcut
     private func shortcutForIndex(_ index: Int) -> KeyEquivalent? {
         guard (0..<9).contains(index) else { return nil }
         return KeyEquivalent(Character(String(index + 1)))
