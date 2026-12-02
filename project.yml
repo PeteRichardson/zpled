@@ -1,0 +1,66 @@
+# XcodeGen spec. This file is the source of the Xcode project:
+#   brew install xcodegen && xcodegen generate
+# zpled.xcodeproj is generated and is not in git.
+name: zpled
+options:
+  bundleIdPrefix: com.peterichardson
+  deploymentTarget:
+    macOS: "27.0"
+  createIntermediateGroups: true
+  xcodeVersion: "27.2"
+  defaultConfig: Release
+
+settings:
+  base:
+    DEVELOPMENT_TEAM: RFDDK5QUG8
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: YES
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+
+targets:
+  zpled:
+    type: application
+    platform: macOS
+    scheme:
+      testTargets:
+        - name: zpledTests
+          parallelizable: true
+    sources:
+      - path: zpled
+        excludes:
+          - Templates
+      - path: zpled/Templates
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
+        REGISTER_APP_GROUPS: YES
+        ENABLE_PREVIEWS: YES
+        ENABLE_HARDENED_RUNTIME: YES
+        # The sandbox and its permissions. These settings are the one source:
+        # Xcode makes the entitlements from them when it signs the app.
+        ENABLE_APP_SANDBOX: YES
+        ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
+        ENABLE_USER_SELECTED_FILES: readonly
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: zpled sends labels to a Zebra printer on your local network.
+        SWIFT_EMIT_LOC_STRINGS: YES
+
+  zpledTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - zpledTests
+    dependencies:
+      - target: zpled
+    settings:
+      base:
+        SWIFT_EMIT_LOC_STRINGS: NO

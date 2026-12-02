@@ -1,13 +1,14 @@
 import Foundation
 
-enum LabelaryError: Error {
+nonisolated enum LabelaryError: Error {
     case invalidDPmm
     case badURL
     case httpError(Int, String)
     case emptyData
 }
 
-func fetchLabelImageData(
+/// Runs off the main actor: it formats the request and checks the response.
+@concurrent func fetchLabelImageData(
     dpmm: Int,  // e.g. 8 (203 dpi), 12 (300 dpi)
     widthMM: Double,  // label width in mm
     heightMM: Double,  // label height in mm

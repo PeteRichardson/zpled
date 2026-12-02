@@ -8,8 +8,6 @@ import SwiftUI
 
 @main
 struct ZPLEdApp: App {
-    @StateObject private var templateStore = TemplateStore.shared
-
     var body: some Scene {
         // Editor window that accepts an optional String value
         WindowGroup("ZPL Editor", for: String.self) { $initialZPL in
@@ -28,7 +26,7 @@ struct ZPLEdApp: App {
 // Commands live outside of the Scene body for clarity
 struct TemplateCommands: Commands {
     @Environment(\.openWindow) private var openWindow
-    @ObservedObject private var templateStore = TemplateStore.shared
+    private let templateStore = TemplateStore.shared
 
     var body: some Commands {
         CommandGroup(after: .newItem) {

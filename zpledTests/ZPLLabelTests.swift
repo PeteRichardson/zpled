@@ -5,7 +5,7 @@ import Testing
 private struct FetchFailed: Error {}
 
 /// TIFF data for an image `width` points wide, so a test can tell results apart.
-private func imageData(width: Int) -> Data {
+nonisolated private func imageData(width: Int) -> Data {
     let image = NSImage(size: NSSize(width: width, height: 1))
     image.lockFocus()
     NSColor.black.setFill()
@@ -38,7 +38,6 @@ private actor HeldFetches {
     }
 }
 
-@MainActor
 struct ZPLLabelTests {
     @Test func failedFetchShowsErrorAndStopsLoading() async {
         let label = ZPLLabel(text: "^XA^XZ", fetch: { _ in throw FetchFailed() })
