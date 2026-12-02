@@ -8,14 +8,9 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var label: ZPLLabel
-    
-
-    
-    // New initializer lets callers pass initial text
-    init(initialText: String? = nil) {
-        _label = State(initialValue: ZPLLabel(text:  initialText ?? TemplateStore.defaultZPL))
-    }
+    @Binding var document: ZPLDocument
+    /// Renders the document text. Each refresh gives it the current text.
+    @State private var label = ZPLLabel(text: "")
     
     private static let defaultDebounceDelay = Duration.milliseconds(800)
     
@@ -25,7 +20,7 @@ struct ContentView: View {
     var body: some View {
         VStack {
             HStack(alignment: .top, spacing: 12) {
-                ZPLTextEditor(text: $label.text)
+                ZPLTextEditor(text: $document.text)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment:.topLeading)
                 LabelPreviewView(label: label, autoRefreshEnabled: $autoRefreshEnabled)
                 .frame(minWidth: 300, maxWidth: .infinity, alignment: .trailing)
@@ -34,25 +29,27 @@ struct ContentView: View {
             HStack {
                 Spacer()
                 Button("Print", systemImage: "paperplane.circle") {
+                    label.text = document.text
                     label.refreshLabel()
-                    sendZPL(label.text)
+                    sendZPL(document.text)
                 }
             }
         }
         .padding()
         // A new id cancels the running task, so each edit restarts the debounce.
         // The first refresh is immediate; later ones wait for a pause in typing.
-        .task(id: autoRefreshEnabled ? label.text : nil) {
+        .task(id: autoRefreshEnabled ? document.text : nil) {
             guard autoRefreshEnabled else { return }
             if hasRefreshedOnce {
                 do { try await Task.sleep(for: ContentView.defaultDebounceDelay) } catch { return }
             }
             hasRefreshedOnce = true
+            label.text = document.text
             label.refreshLabel()
         }
     }
 }
 
 #Preview {
-    ContentView()
+    ContentView(document: .constant(ZPLDocument()))
 }

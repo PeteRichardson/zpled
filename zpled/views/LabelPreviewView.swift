@@ -74,7 +74,7 @@ struct LabelPreviewView: View {
 }
 
 #Preview {
-    let label = ZPLLabel(text: TemplateStore.defaultZPL)
+    let label = ZPLLabel(text: ZPLDocument.defaultText)
     LabelPreviewView(label: label, autoRefreshEnabled: .constant(true))
 }
 
