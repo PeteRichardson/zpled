@@ -1,5 +1,5 @@
 //
-//  Label.swift
+//  ZPLLabel.swift
 //  zpled
 //
 //  Created by Peter Richardson on 8/21/25.
@@ -7,58 +7,60 @@
 
 import SwiftUI
 
-@Observable class ZPLLabel: Identifiable {
+@MainActor @Observable final class ZPLLabel: Identifiable {
+    /// Renders ZPL to PNG data. Injected so that tests do not use the network.
+    typealias Fetch = @Sendable (String) async throws -> Data
+
     let id = UUID()
     var text: String
-    var previewImage : NSImage? = nil
-    private var pendingZPL: String? = nil
-    private var errorMessage: String? = nil
-    private var isLoading: Bool = false
+    private(set) var previewImage: NSImage? = nil
+    private(set) var errorMessage: String? = nil
+    private(set) var isLoading: Bool = false
+    @ObservationIgnored private let fetch: Fetch
+    @ObservationIgnored private var currentTask: Task<Void, Never>?
 
-    init(text: String) {
+    init(text: String, fetch: @escaping Fetch = { try await ZPLLabel.labelaryPNG($0) }) {
         self.text = text
+        self.fetch = fetch
     }
-    
-    func refreshLabel() {
-        // If a refresh is already in progress, remember the latest ZPL and return
-        if isLoading {
-            pendingZPL = text
-            return
-        }
-        errorMessage = nil
+
+    nonisolated static func labelaryPNG(_ zpl: String) async throws -> Data {
+        try await fetchLabelImageData(
+            dpmm: 8,  // 203 dpi
+            widthMM: 50.8,  // 2.0"
+            heightMM: 25.4,  // 1.0"
+            zpl: zpl  // PNG (the default) is simplest to display
+        )
+    }
+
+    /// Starts a new preview request for the current text, and cancels the one before it.
+    /// The previous preview stays visible until the new result arrives.
+    @discardableResult
+    func refreshLabel() -> Task<Void, Never> {
+        currentTask?.cancel()
+        let zpl = text
         isLoading = true
-        previewImage = nil
-        
-        Task {
+
+        let task = Task {
+            let result: Result<NSImage, Error>
             do {
-                let data = try await fetchLabelImageData(
-                    dpmm: 8,  // 203 dpi
-                    widthMM: 50.8,  // 2.0"
-                    heightMM: 25.4,  // 1.0"
-                    zpl: text,
-                    index: 0,
-                    acceptMime: "image/png"   // PNG is simplest to display
-                )
-                
-                await MainActor.run {
-                    guard let rendered = NSImage(data: data) else {
-                        self.errorMessage = String(describing: LabelaryError.emptyData)
-                        return
-                    }
-                    self.previewImage = rendered
-                }
+                let data = try await fetch(zpl)
+                result = NSImage(data: data).map { .success($0) } ?? .failure(LabelaryError.emptyData)
             } catch {
-                await MainActor.run { self.errorMessage = String(describing: error) }
+                result = .failure(error)
             }
-            await MainActor.run {
-                self.isLoading = false
-                if self.pendingZPL != nil {
-                    self.pendingZPL = nil
-                    // Re-run render for the latest pending ZPL once
-                    self.refreshLabel()
-                }
+            guard !Task.isCancelled else { return }  // a newer request owns the state
+            switch result {
+            case .success(let rendered):
+                previewImage = rendered
+                errorMessage = nil
+            case .failure(let error):
+                previewImage = nil  // an old preview would not match the text
+                errorMessage = String(describing: error)
             }
+            isLoading = false
         }
+        currentTask = task
+        return task
     }
 }
-
