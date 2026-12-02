@@ -14,7 +14,7 @@ struct ContentView: View {
     
     private static let defaultDebounceDelay = Duration.milliseconds(800)
     
-    @State private var autoRefreshEnabled = true
+    @AppStorage(AutoRefresh.key) private var autoRefreshEnabled = AutoRefresh.defaultValue
     @State private var hasRefreshedOnce = false
 
     @State private var printJob = PrintJob { zpl in

@@ -1,7 +1,10 @@
 # zpled - View and Print Labels
 
 A simple editor to view and print a label on a ZPL enabled printer.
-Previews available as you edit (via free labelary.com web service)
+Previews available as you edit (via free labelary.com web service).
+Each preview sends the full label text over HTTPS to labelary.com. To keep the
+text on the Mac, turn off "Auto refresh" in the preview menu or in Settings
+(⌘,). The app keeps that choice. Refresh still sends the text when you click it.
 Print button sends ZPL over raw TCP to the printer that you set in Settings
 (⌘,). The default is 192.168.0.133, port 9100. The app shows "Sent" when the
 printer has the label, and an alert with the printer address when the send
