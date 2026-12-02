@@ -16,6 +16,10 @@ struct ContentView: View {
     
     @State private var autoRefreshEnabled = true
     @State private var hasRefreshedOnce = false
+
+    @State private var printJob = PrintJob { zpl in
+        try await sendZPL(zpl, to: Printer.fromSettings())
+    }
     
     var body: some View {
         VStack {
@@ -28,14 +32,21 @@ struct ContentView: View {
             .frame(maxWidth: .infinity)
             HStack {
                 Spacer()
+                printStatus
                 Button("Print", systemImage: "paperplane.circle") {
-                    label.text = document.text
-                    label.refreshLabel()
-                    sendZPL(document.text)
+                    Task { await printJob.print(document.text) }
                 }
+                .disabled(printJob.status == .sending)
             }
         }
         .padding()
+        .alert("Could not print", isPresented: printFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            if case .failed(let message) = printJob.status {
+                Text(message)
+            }
+        }
         // A new id cancels the running task, so each edit restarts the debounce.
         // The first refresh is immediate; later ones wait for a pause in typing.
         .task(id: autoRefreshEnabled ? document.text : nil) {
@@ -46,6 +57,28 @@ struct ContentView: View {
             hasRefreshedOnce = true
             label.text = document.text
             label.refreshLabel()
+        }
+    }
+
+    /// True while the last send failed. Closing the alert clears the failure.
+    private var printFailed: Binding<Bool> {
+        Binding {
+            if case .failed = printJob.status { true } else { false }
+        } set: { isPresented in
+            if !isPresented { printJob.dismissFailure() }
+        }
+    }
+
+    @ViewBuilder private var printStatus: some View {
+        switch printJob.status {
+        case .idle:
+            EmptyView()
+        case .sending:
+            ProgressView().controlSize(.small)
+        case .sent:
+            Text("Sent").foregroundStyle(.secondary)
+        case .failed:
+            Text("Failed").foregroundStyle(.red)
         }
     }
 }

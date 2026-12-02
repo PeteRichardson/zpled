@@ -21,6 +21,10 @@ struct ZPLEdApp: App {
         .commands {
             TemplateCommands()
         }
+
+        Settings {
+            PrinterSettingsView()
+        }
     }
 }
 
