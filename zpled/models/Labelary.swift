@@ -1,5 +1,14 @@
 import Foundation
 
+/// The user setting for automatic previews. Each automatic preview sends the
+/// full label text to labelary.com, so the user can turn it off, and the choice
+/// is kept for each window and launch.
+nonisolated enum AutoRefresh {
+    /// The UserDefaults key that the preview menu and the Settings window write.
+    static let key = "autoRefresh"
+    static let defaultValue = true
+}
+
 /// The label that the printer has loaded. The preview request and the preview frame both use it.
 nonisolated struct LabelSpec: Equatable, Sendable {
     var density: Density
