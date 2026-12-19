@@ -47,7 +47,7 @@ struct LabelPreviewView: View {
                         .interpolation(.none)   // keeps thermal-label “crisp”
                         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                         .scaledToFit()
-                        .frame(maxWidth: label.spec.pixelSize.width, maxHeight: label.spec.pixelSize.height)
+                        .frame(maxWidth: label.previewSpec.pixelSize.width, maxHeight: label.previewSpec.pixelSize.height)
                         .shadow(radius: 8)
                         .overlay {
                             // Keep the old preview while the new one loads, so it does not flicker.
