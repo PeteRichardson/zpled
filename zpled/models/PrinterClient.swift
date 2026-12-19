@@ -112,8 +112,8 @@ nonisolated private func send(_ zpl: String, to printer: Printer, timeout: Durat
 /// Resumes the continuation one time only. Network.framework can report a
 /// failed state and a failed send for one connection, and a second resume of
 /// a checked continuation is a fatal error. It also stops the timeout timer.
-nonisolated private final class Completion: Sendable {
-    private let continuation: Mutex<CheckedContinuation<Void, Error>?>
+nonisolated private final class Completion<Value: Sendable>: Sendable {
+    private let continuation: Mutex<CheckedContinuation<Value, Error>?>
     private let timerTask = Mutex<Task<Void, Error>?>(nil)
     private let connection: NWConnection
 
@@ -121,12 +121,12 @@ nonisolated private final class Completion: Sendable {
         timerTask.withLock { $0 = timer }
     }
 
-    init(_ continuation: CheckedContinuation<Void, Error>, connection: NWConnection) {
+    init(_ continuation: CheckedContinuation<Value, Error>, connection: NWConnection) {
         self.continuation = Mutex(continuation)
         self.connection = connection
     }
 
-    func finish(_ result: Result<Void, Error>) {
+    func finish(_ result: Result<Value, Error>) {
         guard let cont = continuation.withLock({ $0.take() }) else { return }
         timerTask.withLock { $0.take() }?.cancel()
         connection.stateUpdateHandler = nil
