@@ -19,6 +19,7 @@ nonisolated struct ZPLLengthEstimator: Sendable {
         var defaultFontHeight: Int = 30  // dots, if no ^A has been set
         var defaultLineGap: Int = 2  // dots between lines
         var defaultBarcodeHeight: Int = 100  // dots if ^BC height omitted
+        var bottomMargin: Int = 0  // dots added below the lowest content
     }
 
     private let zpl: String
@@ -94,22 +95,63 @@ nonisolated struct ZPLLengthEstimator: Sendable {
         }
 
         // Final answer: be generous and obey whichever is larger.
-        return max(state.maxBottom, state.explicitLL)
+        // The margin keeps the cut or tear clear of the last line.
+        let contentBottom = state.maxBottom > 0 ? state.maxBottom + cfg.bottomMargin : 0
+        return max(contentBottom, state.explicitLL)
+    }
+
+    /// Returns the ZPL with the commands that make the printed label match the
+    /// preview, put directly after the first ^XA:
+    /// - ^PW`widthDots`, if the ZPL has no ^PW. Printers keep the last ^PW they
+    ///   received, and a print width that is not the paper width moves x=0
+    ///   away from the left edge of the paper.
+    /// - ^LL for the estimated height, if the ZPL has no ^LL and has content
+    ///   that takes vertical space, so the printer feeds only as far as the content.
+    /// The ZPL is returned unchanged if it has no ^XA.
+    func zplForPrinting(widthDots: Int) -> String {
+        guard let start = zpl.range(of: "^XA", options: .caseInsensitive) else { return zpl }
+        var commands = ""
+        if zpl.range(of: "^PW", options: .caseInsensitive) == nil, widthDots > 0 {
+            commands += "^PW\(widthDots)"
+        }
+        if zpl.range(of: "^LL", options: .caseInsensitive) == nil {
+            let dots = estimateHeightDots()
+            if dots > 0 { commands += "^LL\(dots)" }
+        }
+        var result = zpl
+        result.insert(contentsOf: commands, at: start.upperBound)
+        return result
     }
 }
 
 // MARK: - Label size
 
 extension LabelSpec {
+    /// The space below the last line, so the cutter or tear bar does not touch it: 1/8".
+    nonisolated var bottomMarginDots: Int { dpi / 8 }
+
+    /// The label width in printer dots.
+    nonisolated var widthDots: Int { Int((widthMM / 25.4 * Double(dpi)).rounded()) }
+
+    nonisolated private func estimator(for zpl: String) -> ZPLLengthEstimator {
+        ZPLLengthEstimator(zpl: zpl, config: .init(bottomMargin: bottomMarginDots))
+    }
+
     /// This spec with the height of the label that `zpl` makes, so the preview
     /// shows all of the content. Keeps the current height if the ZPL has no
     /// content that takes vertical space.
     nonisolated func fitted(to zpl: String) -> LabelSpec {
-        let dots = ZPLLengthEstimator(zpl: zpl).estimateHeightDots()
+        let dots = estimator(for: zpl).estimateHeightDots()
         guard dots > 0 else { return self }
         var spec = self
         spec.heightMM = Double(dots) / Double(dpi) * 25.4
         return spec
+    }
+
+    /// The ZPL to send to the printer: `zpl` plus ^PW for the label width and an
+    /// estimated ^LL length, when `zpl` does not set them.
+    nonisolated func zplForPrinting(_ zpl: String) -> String {
+        estimator(for: zpl).zplForPrinting(widthDots: widthDots)
     }
 }
 

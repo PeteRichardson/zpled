@@ -34,7 +34,7 @@ struct ContentView: View {
                 Spacer()
                 printStatus
                 Button("Print", systemImage: "paperplane.circle") {
-                    Task { await printJob.print(document.text) }
+                    Task { await printJob.print(label.spec.zplForPrinting(document.text)) }
                 }
                 .disabled(printJob.status == .sending)
             }

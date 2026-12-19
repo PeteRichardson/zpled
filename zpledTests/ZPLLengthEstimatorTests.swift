@@ -63,9 +63,9 @@ struct ZPLLengthEstimatorTests {
 }
 
 struct LabelSpecFittingTests {
-    @Test func fittedSpecTakesTheHeightOfTheContent() {
+    @Test func fittedSpecTakesTheHeightOfTheContentAndMargin() {
         let spec = LabelSpec.zd620_4in.fitted(to: "^XA^FO20,70^A0N,80,80^FDZPL Editor^FS^XZ")
-        #expect(spec.heightMM == 150.0 / 300.0 * 25.4)
+        #expect(spec.heightMM == (150.0 + 37.0) / 300.0 * 25.4)
         #expect(spec.widthMM == LabelSpec.zd620_4in.widthMM)
         #expect(spec.density == .dpmm12)
     }
@@ -82,5 +82,43 @@ struct LabelSpecFittingTests {
 
     @Test func unknownDPIHasNoDensity() {
         #expect(Density(dpi: 150) == nil)
+    }
+}
+
+struct ZPLForPrintingTests {
+    private let oneLine = "^XA\n^FO20,70^A0N,80,80^FDZPL Editor^FS\n^XZ"
+
+    @Test func addsPaperWidthAndLengthWithMargin() {
+        // 4" at 300 dpi is 1200 dots. 150 dots of content + 1/8" (37 dots).
+        #expect(LabelSpec.zd620_4in.zplForPrinting(oneLine) == "^XA^PW1200^LL187\n^FO20,70^A0N,80,80^FDZPL Editor^FS\n^XZ")
+    }
+
+    @Test func marginAndWidthFollowTheDPI() {
+        // 2" at 203 dpi is 406 dots. 1/8" at 203 dpi is 25 dots.
+        #expect(LabelSpec.zd620_2x1.zplForPrinting(oneLine).hasPrefix("^XA^PW406^LL175\n"))
+    }
+
+    @Test func keepsTheAuthorsWidthAndLength() {
+        let zpl = "^xa^pw812^ll99^FO0,0^FDx^FS^xz"
+        #expect(LabelSpec.zd620_4in.zplForPrinting(zpl) == zpl)
+    }
+
+    @Test func addsOnlyWhatIsMissing() {
+        #expect(LabelSpec.zd620_4in.zplForPrinting("^XA^LL530^FO0,0^FDx^FS^XZ").hasPrefix("^XA^PW1200^LL530"))
+        #expect(LabelSpec.zd620_4in.zplForPrinting("^XA^PW800^FO0,0^A0N,30,30^FDx^FS^XZ").hasPrefix("^XA^LL67^PW800"))
+    }
+
+    @Test func labelWithoutContentGetsOnlyTheWidth() {
+        #expect(LabelSpec.zd620_4in.zplForPrinting("^XA^XZ") == "^XA^PW1200^XZ")
+    }
+
+    @Test func textWithoutFormatStartIsUnchanged() {
+        #expect(LabelSpec.zd620_4in.zplForPrinting("") == "")
+        #expect(LabelSpec.zd620_4in.zplForPrinting("^FO0,0^FDx^FS") == "^FO0,0^FDx^FS")
+    }
+
+    @Test func explicitLengthIsNotIncreasedByTheMargin() {
+        let estimator = ZPLLengthEstimator(zpl: "^XA^LL530^FO0,0^A0N,30,30^FDx^FS^XZ", config: .init(bottomMargin: 37))
+        #expect(estimator.estimateHeightDots() == 530)
     }
 }
