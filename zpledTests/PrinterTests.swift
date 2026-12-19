@@ -1,4 +1,5 @@
 import Foundation
+@preconcurrency import Network
 import Testing
 @testable import zpled
 
@@ -71,5 +72,73 @@ struct PrintJobTests {
         job = PrintJob { _ in seen = job?.status }
         await job?.print("^XA^XZ")
         #expect(seen == .sending)
+    }
+}
+
+/// Starts a loopback listener that answers each request with `reply`, as a printer
+/// answers an SGD `getvar`. It keeps the connection open, as a printer does.
+private func startAnsweringListener(_ reply: String) async throws -> NWListener {
+    let listener = try NWListener(using: .tcp, on: .any)
+    listener.newConnectionHandler = { conn in
+        conn.start(queue: .global())
+        conn.receive(minimumIncompleteLength: 1, maximumLength: 4096) { _, _, _, _ in
+            conn.send(content: Data(reply.utf8), completion: .contentProcessed { _ in })
+        }
+    }
+    try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+        listener.stateUpdateHandler = { state in
+            switch state {
+            case .ready:
+                listener.stateUpdateHandler = nil
+                cont.resume()
+            case .failed(let error):
+                listener.stateUpdateHandler = nil
+                cont.resume(throwing: error)
+            default:
+                break
+            }
+        }
+        listener.start(queue: .global())
+    }
+    return listener
+}
+
+struct QueryPrinterDPITests {
+    @Test(arguments: [("\"203\"", 203), ("\"300\"", 300), ("\"600\"", 600), ("\"300\"\r\n", 300)])
+    func readsKnownResolutions(reply: String, expected: Int) {
+        #expect(parseDPIReply(reply) == expected)
+    }
+
+    @Test(arguments: ["", "\"\"", "\"?\"", "\"150\"", "300dpi"])
+    func refusesOtherAnswers(reply: String) {
+        #expect(parseDPIReply(reply) == nil)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func queryReadsThePrinterAnswer() async throws {
+        let listener = try await startAnsweringListener("\"300\"")
+        defer { listener.cancel() }
+        let printer = try Printer(host: "127.0.0.1", port: Int(listener.port!.rawValue))
+        #expect(try await queryPrinterDPI(printer, timeout: .seconds(5)) == 300)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func unknownAnswerThrows() async throws {
+        let listener = try await startAnsweringListener("\"?\"")
+        defer { listener.cancel() }
+        let printer = try Printer(host: "127.0.0.1", port: Int(listener.port!.rawValue))
+        await #expect(throws: PrintError.unexpectedReply("\"?\"")) {
+            try await queryPrinterDPI(printer, timeout: .seconds(5))
+        }
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func queryToAClosedPortThrowsWithinTheTimeout() async throws {
+        let printer = try Printer(host: "127.0.0.1", port: 1)
+        let start = ContinuousClock.now
+        await #expect(throws: PrintError.self) {
+            try await queryPrinterDPI(printer, timeout: .seconds(1))
+        }
+        #expect(ContinuousClock.now - start < .seconds(5))
     }
 }

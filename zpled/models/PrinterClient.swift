@@ -12,6 +12,8 @@ enum PrintError: LocalizedError, Equatable {
     case noHost
     case invalidPort(Int)
     case timedOut(Duration)
+    /// The printer answered a query with text that the app cannot use.
+    case unexpectedReply(String)
     /// A send to `printer` failed. `reason` is the text of the network error.
     case notSent(to: Printer, reason: String)
 
@@ -23,6 +25,8 @@ enum PrintError: LocalizedError, Equatable {
             "\(port) is not a TCP port. Use a port from 1 to 65535 in Settings."
         case .timedOut(let timeout):
             "The printer did not answer in \(timeout.formatted(.units(allowed: [.seconds])))."
+        case .unexpectedReply(let reply):
+            "The printer sent an unexpected answer: \(reply)"
         case .notSent(let printer, let reason):
             "\(reason)\n\nPrinter: \(printer.host):\(printer.port)"
         }
@@ -98,6 +102,87 @@ nonisolated private func send(_ zpl: String, to printer: Printer, timeout: Durat
                 }
             }
             // Set before start, so that finish() can always cancel it.
+            completion.cancelOnFinish(Task {
+                try await Task.sleep(for: timeout)
+                completion.finish(.failure(PrintError.timedOut(timeout)))
+            })
+            conn.start(queue: printQueue)
+        }
+    } onCancel: {
+        conn.cancel()
+    }
+}
+
+/// The SGD command that asks a Link-OS printer for its print-head resolution.
+/// The printer answers with the value in quotes, for example `"300"`. Nothing prints.
+nonisolated let dpiQuery = "! U1 getvar \"head.resolution.in_dpi\"\r\n"
+
+/// Reads an SGD answer such as `"300"`. Nil unless it is a resolution that Labelary can render.
+nonisolated func parseDPIReply(_ reply: String) -> Int? {
+    let text = reply
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+        .trimmingCharacters(in: CharacterSet(charactersIn: "\""))
+    guard let dpi = Int(text), Density(dpi: dpi) != nil else { return nil }
+    return dpi
+}
+
+/// Asks `printer` for the resolution of its print head, in dots per inch.
+/// Throws `PrintError.notSent` if the printer cannot be reached or does not answer
+/// in `timeout`, and `PrintError.unexpectedReply` if the answer is not a resolution.
+nonisolated func queryPrinterDPI(_ printer: Printer, timeout: Duration = .seconds(3)) async throws -> Int {
+    let reply: String
+    do {
+        reply = try await query(dpiQuery, to: printer, timeout: timeout)
+    } catch is CancellationError {
+        throw CancellationError()
+    } catch {
+        throw PrintError.notSent(to: printer, reason: error.localizedDescription)
+    }
+    guard let dpi = parseDPIReply(reply) else { throw PrintError.unexpectedReply(reply) }
+    return dpi
+}
+
+/// Sends an SGD `getvar` and returns the answer. The printer does not close the
+/// connection after it answers, so the answer is complete when it has both quotes.
+nonisolated private func query(_ command: String, to printer: Printer, timeout: Duration) async throws -> String {
+    let conn = NWConnection(
+        host: NWEndpoint.Host(printer.host),
+        port: NWEndpoint.Port(integerLiteral: printer.port),
+        using: .tcp
+    )
+    return try await withTaskCancellationHandler {
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<String, Error>) in
+            let completion = Completion(cont, connection: conn)
+
+            @Sendable func receive(_ collected: Data) {
+                conn.receive(minimumIncompleteLength: 1, maximumLength: 4096) { data, _, isComplete, error in
+                    var collected = collected
+                    if let data { collected.append(data) }
+                    let text = String(decoding: collected, as: UTF8.self)
+                    if let error {
+                        completion.finish(.failure(error))
+                    } else if text.filter({ $0 == "\"" }).count >= 2 || isComplete {
+                        completion.finish(.success(text))
+                    } else {
+                        receive(collected)
+                    }
+                }
+            }
+
+            conn.stateUpdateHandler = { state in
+                switch state {
+                case .ready:
+                    conn.send(content: Data(command.utf8), completion: .contentProcessed { error in
+                        if let error { completion.finish(.failure(error)) } else { receive(Data()) }
+                    })
+                case .waiting(let error), .failed(let error):
+                    completion.finish(.failure(error))
+                case .cancelled:
+                    completion.finish(.failure(CancellationError()))
+                default:
+                    break
+                }
+            }
             completion.cancelOnFinish(Task {
                 try await Task.sleep(for: timeout)
                 completion.finish(.failure(PrintError.timedOut(timeout)))

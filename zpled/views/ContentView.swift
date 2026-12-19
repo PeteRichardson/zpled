@@ -58,6 +58,16 @@ struct ContentView: View {
             label.text = document.text
             label.refreshLabel()
         }
+        // Use the resolution of the real printer. If it does not answer, keep the default.
+        .task {
+            guard let printer = try? Printer.fromSettings(),
+                  let dpi = try? await queryPrinterDPI(printer),
+                  let density = Density(dpi: dpi), density != label.spec.density else { return }
+            label.spec.density = density
+            if autoRefreshEnabled && hasRefreshedOnce {
+                label.refreshLabel()
+            }
+        }
     }
 
     /// True while the last send failed. Closing the alert clears the failure.
