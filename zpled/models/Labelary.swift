@@ -18,6 +18,13 @@ nonisolated struct LabelSpec: Equatable, Sendable {
     /// Zebra ZD620 with 2" × 1" labels at 203 dpi.
     static let zd620_2x1 = LabelSpec(density: .dpmm8, widthMM: 50.8, heightMM: 25.4)
 
+    /// Zebra ZD620 at 300 dpi with 4" continuous paper. The height is only a
+    /// start value: the preview uses the height of the content.
+    static let zd620_4in = LabelSpec(density: .dpmm12, widthMM: 101.6, heightMM: 25.4)
+
+    /// The printer resolution in dots per inch.
+    var dpi: Int { density.dpi }
+
     /// The size of the rendered label in printer dots.
     var pixelSize: CGSize {
         let dpmm = Double(density.rawValue)
@@ -28,6 +35,28 @@ nonisolated struct LabelSpec: Equatable, Sendable {
 /// The print densities that Labelary can render.
 nonisolated enum Density: Int, Sendable {
     case dpmm6 = 6, dpmm8 = 8, dpmm12 = 12, dpmm24 = 24
+
+    /// The density for a printer resolution in dots per inch, or nil if Labelary has none.
+    init?(dpi: Int) {
+        switch dpi {
+        case 152: self = .dpmm6
+        case 203: self = .dpmm8
+        case 300: self = .dpmm12
+        case 600: self = .dpmm24
+        default: return nil
+        }
+    }
+
+    /// The printer resolution in dots per inch. Zebra sells 12 dpmm heads as 300 dpi,
+    /// so this is not dpmm × 25.4.
+    var dpi: Int {
+        switch self {
+        case .dpmm6: 152
+        case .dpmm8: 203
+        case .dpmm12: 300
+        case .dpmm24: 600
+        }
+    }
 }
 
 /// The image formats that Labelary can return.

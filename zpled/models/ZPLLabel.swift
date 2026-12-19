@@ -12,7 +12,10 @@ import SwiftUI
     typealias Fetch = @Sendable (_ spec: LabelSpec, _ zpl: String, _ index: Int) async throws -> LabelaryPage
 
     let id = UUID()
-    let spec: LabelSpec
+    /// The printer and paper. The preview gets its height from the content.
+    var spec: LabelSpec
+    /// The size of the label in the current preview.
+    private(set) var previewSpec: LabelSpec
     var text: String
     private(set) var previewImage: NSImage? = nil
     private(set) var errorMessage: String? = nil
@@ -25,11 +28,12 @@ import SwiftUI
 
     init(
         text: String,
-        spec: LabelSpec = .zd620_2x1,
+        spec: LabelSpec = .zd620_4in,
         fetch: @escaping Fetch = { try await fetchLabelPage(spec: $0, zpl: $1, index: $2) }
     ) {
         self.text = text
         self.spec = spec
+        self.previewSpec = spec
         self.fetch = fetch
     }
 
@@ -46,7 +50,7 @@ import SwiftUI
     @discardableResult
     func refreshLabel() -> Task<Void, Never> {
         currentTask?.cancel()
-        let (zpl, spec, index) = (text, spec, labelIndex)
+        let (zpl, spec, index) = (text, spec.fitted(to: text), labelIndex)
         isLoading = true
 
         let task = Task {
@@ -62,6 +66,7 @@ import SwiftUI
                 guard let rendered = NSImage(data: page.data) else { throw LabelaryError.undecodableImage }
                 guard !Task.isCancelled else { return }  // a newer request owns the state
                 previewImage = rendered
+                previewSpec = spec
                 errorMessage = nil
                 labelIndex = index
                 labelCount = page.labelCount
